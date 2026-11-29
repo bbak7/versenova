@@ -44,3 +44,5 @@ next-env.d.ts
 # État local de Supabase
 /supabase/.temp/
 import-report.json
+
+import-report.json
