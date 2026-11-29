@@ -3,12 +3,18 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { demoPassages, translationLabel, translationSource } from "@/lib/demo-passages";
 import { createClient } from "../../../supabase/server";
-import DiscoveryDeck from "./discovery-deck";
+import SwipeDeck from "./swipe-deck";
+
+// DISCOVERY_ACCESS : "off" (404), "admin" (administrateur connecté) ou "public". Par défaut : public en développement, off sinon.
+type Access = "off" | "admin" | "public";
+function discoveryAccess(): Access {
+  const value = process.env.DISCOVERY_ACCESS;
+  if (value === "off" || value === "admin" || value === "public") return value;
+  return process.env.NODE_ENV === "development" ? "public" : "off";
+}
 
 export default function DecouvrirPage() {
-  if (process.env.NODE_ENV !== "development") {
-    notFound();
-  }
+  if (discoveryAccess() === "off") notFound();
 
   return (
     <Suspense fallback={<DiscoveryLoading />}>
@@ -28,6 +34,18 @@ function DiscoveryLoading() {
 
 async function DiscoveryContent() {
   await connection();
+  if (discoveryAccess() === "admin") {
+    let allowed = false;
+    try {
+      const supabase = await createClient();
+      const { data: userResult } = await supabase.auth.getUser();
+      if (userResult.user) {
+        const { data } = await supabase.from("admin_users").select("user_id").eq("user_id", userResult.user.id).maybeSingle();
+        allowed = Boolean(data);
+      }
+    } catch { allowed = false; }
+    if (!allowed) notFound();
+  }
   let passages = demoPassages;
   let currentTranslationLabel = translationLabel;
   let currentTranslationSource = translationSource;
@@ -74,7 +92,7 @@ async function DiscoveryContent() {
   }
 
   return (
-    <DiscoveryDeck
+    <SwipeDeck
       passages={passages}
       translationLabel={currentTranslationLabel}
       translationSource={currentTranslationSource}

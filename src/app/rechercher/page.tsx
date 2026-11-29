@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { demoPassages, translationLabel } from "@/lib/demo-passages";
@@ -5,7 +6,15 @@ import type { DemoPassage } from "@/lib/demo-passages";
 import { createClient } from "../../../supabase/server";
 import SearchVerses from "./search-verses";
 
-export default async function RechercherPage() {
+export default function RechercherPage() {
+  return (
+    <Suspense fallback={<main className="search-page"><p className="search-intro" aria-live="polite" aria-busy="true">Chargement de la recherche…</p></main>}>
+      <RechercherContent />
+    </Suspense>
+  );
+}
+
+async function RechercherContent() {
   await connection();
   let passages: DemoPassage[] = demoPassages;
   let label = `${translationLabel} · sélection éditoriale`;
